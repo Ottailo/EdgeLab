@@ -11,7 +11,9 @@
     "cpcv",
     "metrics",
     "dsr",
-    "risk-sim"
+    "risk-sim",
+    "ohlc-audit",
+    "mc-perm"
   ],
   "pinnedSources": [
     {
@@ -41,6 +43,13 @@
       "sha": "377adc220d6aacf38366ba64dbe34a67c7cc9210",
       "license": "Apache-2.0",
       "notes": "Risk circuit-breaker and drawdown governance patterns"
+    },
+    {
+      "repo": "nautilus_trader",
+      "url": "local:Repos/nautilus_trader",
+      "sha": "8f7102735d83c6e26dabc9c56b9fa155cfea434b",
+      "license": "LGPL-3.0",
+      "notes": "Clean-room OHLC/monotonicity invariants, 3-state RiskEngine, and volume-sensitive slippage"
     }
   ]
 }

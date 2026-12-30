@@ -7,6 +7,7 @@ import argparse
 import csv
 import json
 import math
+import random
 import statistics
 import sys
 from itertools import combinations
@@ -416,8 +417,11 @@ def simulate_risk(
     slippage_bps: float = 0.0,
     commission_bps: float = 0.0,
     trades: int = 0,
+    order_qty: float = 0.0,
+    bar_volume: float = 0.0,
+    maintenance_margin: float = 0.0,
 ) -> dict[str, Any]:
-    """Evaluate drawdown, friction-adjusted return, and circuit-breaker status."""
+    """Evaluate drawdown, 3-state circuit-breaker, volume-impact slippage, and margin maintenance."""
     reasons: list[str] = []
     if state_path:
         state_file = Path(state_path)
@@ -425,19 +429,28 @@ def simulate_risk(
             return {
                 "safe_to_trade": False,
                 "circuit_breaker_tripped": True,
+                "trading_state": "halted",
                 "reasons": [f"Missing kill_switch state file: {state_path}"],
             }
         state = json.loads(state_file.read_text(encoding="utf-8-sig"))
         tripped = bool(state.get("is_tripped", False))
+        trading_state = str(state.get("trading_state") or ("halted" if tripped else "active")).lower()
         cur_dd = float(state.get("current_drawdown_pct", 0.0))
         limit_dd = float(state.get("max_tolerable_drawdown_pct", max_drawdown_pct))
-        if tripped:
-            reasons.append(state.get("trip_reason") or "kill_switch is_tripped=true")
+        if tripped or trading_state == "halted":
+            tripped = True
+            trading_state = "halted"
+            reasons.append(state.get("trip_reason") or "kill_switch is_tripped=true / halted")
+        elif trading_state == "reducing":
+            reasons.append("trading_state=reducing: only reduce_only exit orders permitted")
         if cur_dd >= limit_dd:
             tripped = True
+            trading_state = "halted"
             reasons.append(f"current_drawdown_pct {cur_dd:.2f}% >= limit {limit_dd:.2f}%")
         return {
-            "safe_to_trade": not tripped,
+            "safe_to_trade": not tripped and trading_state == "active",
+            "reduce_only_allowed": trading_state in {"active", "reducing"},
+            "trading_state": trading_state,
             "circuit_breaker_tripped": tripped,
             "current_drawdown_pct": round(cur_dd, 4),
             "max_drawdown_limit_pct": round(limit_dd, 4),
@@ -449,7 +462,12 @@ def simulate_risk(
     if any(x <= 0.0 or not math.isfinite(x) for x in equity):
         raise ValueError("All equity values must be finite and > 0")
 
-    friction_per_trade = (slippage_bps + commission_bps) / 10000.0
+    effective_slippage_bps = slippage_bps
+    if order_qty > 0 and bar_volume > 0 and order_qty > 0.25 * bar_volume:
+        excess_ratio = (order_qty / (0.25 * bar_volume)) - 1.0
+        effective_slippage_bps += min(50.0, excess_ratio * 5.0)
+
+    friction_per_trade = (effective_slippage_bps + commission_bps) / 10000.0
     n_trades = trades if trades > 0 else max(0, len(equity) - 1)
     adjusted_equity = [equity[0]]
     cumulative_friction_pct = 0.0
@@ -474,9 +492,13 @@ def simulate_risk(
     tripped = max_dd >= max_drawdown_pct
     if tripped:
         reasons.append(f"max_drawdown_pct {max_dd:.2f}% >= limit {max_drawdown_pct:.2f}%")
+    if maintenance_margin > 0 and adjusted_equity[-1] <= maintenance_margin:
+        tripped = True
+        reasons.append(f"final_equity {adjusted_equity[-1]:.2f} <= maintenance_margin {maintenance_margin:.2f} (liquidation)")
 
     return {
         "safe_to_trade": not tripped,
+        "trading_state": "halted" if tripped else "active",
         "circuit_breaker_tripped": tripped,
         "initial_equity": round(adjusted_equity[0], 4),
         "final_equity": round(adjusted_equity[-1], 4),
@@ -484,7 +506,8 @@ def simulate_risk(
         "max_drawdown_pct": round(max_dd, 4),
         "current_drawdown_pct": round(current_dd, 4),
         "max_drawdown_limit_pct": round(max_drawdown_pct, 4),
-        "total_friction_bps": round((slippage_bps + commission_bps) * n_trades, 4),
+        "effective_slippage_bps": round(effective_slippage_bps, 4),
+        "total_friction_bps": round((effective_slippage_bps + commission_bps) * n_trades, 4),
         "cumulative_friction_pct": round(cumulative_friction_pct, 4),
         "reasons": reasons,
     }
@@ -618,6 +641,69 @@ def _load_returns_matrix(path: str) -> list[list[float]]:
     return [[float(x) for x in row] for row in data]
 
 
+def audit_ohlc_bars(path: str) -> dict[str, Any]:
+    """Verify OHLC bar JSON/CSV for monotonic timestamps, zero duplicates, and high/low invariants."""
+    p = Path(path)
+    if p.suffix.lower() == ".json":
+        raw = json.loads(p.read_text(encoding="utf-8-sig"))
+        bars = raw.get("bars", raw) if isinstance(raw, dict) else raw
+    else:
+        with p.open("r", encoding="utf-8-sig", newline="") as fh:
+            bars = list(csv.DictReader(fh))
+
+    violations: list[str] = []
+    prev_ts: float | None = None
+    for idx, bar in enumerate(bars):
+        o = float(bar["open"])
+        h = float(bar["high"])
+        l = float(bar["low"])
+        c = float(bar["close"])
+        if not all(math.isfinite(v) for v in (o, h, l, c)):
+            violations.append(f"Bar {idx}: non-finite OHLC value")
+            continue
+        if h < max(o, l, c):
+            violations.append(f"Bar {idx}: high {h} < max(open, low, close)")
+        if l > min(o, h, c):
+            violations.append(f"Bar {idx}: low {l} > min(open, high, close)")
+        ts_val = bar["ts"] if "ts" in bar else bar.get("timestamp")
+        if ts_val is not None and ts_val != "":
+            ts = float(ts_val)
+            if prev_ts is not None and ts <= prev_ts:
+                violations.append(f"Bar {idx}: non-monotonic or duplicate timestamp {ts} <= {prev_ts}")
+            prev_ts = ts
+
+    return {"ok": len(violations) == 0, "bars_checked": len(bars), "violations": violations}
+
+
+def run_mc_permutation(series: list[float], n_perms: int = 500, seed: int = 42, alpha: float = 0.05) -> dict[str, Any]:
+    """Monte Carlo sign-flip / permutation test for edge significance vs random noise."""
+    if len(series) < 5:
+        raise ValueError("mc-perm requires at least 5 observations")
+    rng = random.Random(seed)
+    obs_mean = sum(series) / len(series)
+    obs_std = statistics.stdev(series) if len(series) > 1 else 0.0
+    obs_score = (obs_mean / obs_std) if obs_std > 0 else obs_mean
+
+    exceed = 0
+    for _ in range(n_perms):
+        flipped = [x if rng.random() >= 0.5 else -x for x in series]
+        m = sum(flipped) / len(flipped)
+        s = statistics.stdev(flipped) if len(flipped) > 1 else 0.0
+        score = (m / s) if s > 0 else m
+        if score >= obs_score:
+            exceed += 1
+
+    p_value = round((exceed + 1) / (n_perms + 1), 6)
+    return {
+        "passed": p_value <= alpha,
+        "p_value": p_value,
+        "alpha": alpha,
+        "n_perms": n_perms,
+        "seed": seed,
+        "observed_score": round(obs_score, 6),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="edgelab", description="EdgeLab quantitative verification CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -659,6 +745,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_risk.add_argument("--slippage-bps", type=float, default=0.0, help="Slippage per trade in bps")
     p_risk.add_argument("--commission-bps", type=float, default=0.0, help="Commission per trade in bps")
     p_risk.add_argument("--trades", type=int, default=0, help="Number of trades to apply friction to")
+    p_risk.add_argument("--order-qty", type=float, default=0.0, help="Order quantity for volume-impact slippage")
+    p_risk.add_argument("--bar-volume", type=float, default=0.0, help="Bar volume for volume-impact slippage")
+    p_risk.add_argument("--maintenance-margin", type=float, default=0.0, help="Maintenance margin liquidation floor")
+
+    p_ohlc = sub.add_parser("ohlc-audit", help="Audit OHLC bars for monotonic timestamps and high/low invariants")
+    p_ohlc.add_argument("--input", required=True, help="Path to OHLC JSON or CSV")
+
+    p_mc = sub.add_parser("mc-perm", help="Monte Carlo permutation significance test on returns/trades")
+    p_mc.add_argument("--input", required=True, help="Comma-separated values or path to JSON/CSV")
+    p_mc.add_argument("--n-perms", type=int, default=500)
+    p_mc.add_argument("--seed", type=int, default=42)
+    p_mc.add_argument("--alpha", type=float, default=0.05)
+    p_mc.add_argument("--gate", action="store_true", help="Exit 1 if p_value > alpha")
 
     return parser
 
@@ -736,9 +835,23 @@ def main(argv: list[str] | None = None) -> int:
                 slippage_bps=args.slippage_bps,
                 commission_bps=args.commission_bps,
                 trades=args.trades,
+                order_qty=args.order_qty,
+                bar_volume=args.bar_volume,
+                maintenance_margin=args.maintenance_margin,
             )
             print(json.dumps(result, indent=2))
             return 0 if result["safe_to_trade"] else 1
+
+        if args.command == "ohlc-audit":
+            result = audit_ohlc_bars(args.input)
+            print(json.dumps(result, indent=2))
+            return 0 if result["ok"] else 1
+
+        if args.command == "mc-perm":
+            series = _load_numeric_series(args.input)
+            result = run_mc_permutation(series, n_perms=args.n_perms, seed=args.seed, alpha=args.alpha)
+            print(json.dumps(result, indent=2))
+            return 1 if (args.gate and not result["passed"]) else 0
     except (ValueError, json.JSONDecodeError, OSError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2

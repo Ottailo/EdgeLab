@@ -8,7 +8,9 @@ Quantitative backtest integrity, leakage prevention, and risk-simulation CLI.
 * `cpcv`: Generates Combinatorial Purged Cross-Validation paths and computes Probability of Backtest Overfitting (PBO).
 * `dsr`: Calculates the Deflated Sharpe Ratio adjusted for non-normal returns and multiple testing trials.
 * `metrics`: Computes Sortino, Calmar, max drawdown, profit factor, and trade expectancy from return or trade logs.
-* `risk-sim`: Simulates slippage and daily drawdown circuit-breaker triggers before live deployment.
+* `risk-sim`: Simulates volume-sensitive slippage, margin maintenance, and 3-state (`active`/`reducing`/`halted`) drawdown circuit-breakers before live deployment.
+* `ohlc-audit`: Validates OHLC bars for monotonic timestamps, zero duplicates, and high/low invariants.
+* `mc-perm`: Runs a seeded Monte Carlo permutation significance test against random noise.
 
 ## Usage
 

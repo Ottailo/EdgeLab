@@ -151,6 +151,27 @@ class TestEdgeLab(unittest.TestCase):
             self.assertAlmostEqual(m_out["profit_factor"], 3.0, places=6)
             self.assertAlmostEqual(m_out["expectancy"], 30.0, places=6)
 
+    def test_ohlc_audit_mc_perm_and_3state_risk(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bars_path = Path(tmp) / "bars.json"
+            bars_path.write_text(json.dumps([
+                {"ts": 0, "open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15},
+                {"ts": 0, "open": 1.15, "high": 1.10, "low": 1.05, "close": 1.12},
+            ]), encoding="utf-8")
+            res_ohlc = edgelab.audit_ohlc_bars(str(bars_path))
+            self.assertFalse(res_ohlc["ok"])
+            self.assertEqual(len(res_ohlc["violations"]), 2)
+
+            ks_path = Path(tmp) / "ks.json"
+            ks_path.write_text(json.dumps({"trading_state": "reducing", "current_drawdown_pct": 1.5}), encoding="utf-8")
+            res_ks = edgelab.simulate_risk(state_path=str(ks_path))
+            self.assertFalse(res_ks["safe_to_trade"])
+            self.assertTrue(res_ks["reduce_only_allowed"])
+
+            mc_win = edgelab.run_mc_permutation([0.02, 0.015, 0.018, 0.022, 0.019, 0.021, 0.017], n_perms=200, seed=42)
+            self.assertTrue(mc_win["passed"])
+            self.assertLessEqual(mc_win["p_value"], 0.05)
+
 
 if __name__ == "__main__":
     unittest.main()
