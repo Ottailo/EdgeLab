@@ -1,0 +1,46 @@
+{
+  "name": "EdgeLab",
+  "version": "1.1.0",
+  "description": "Quantitative validation CLI: purged/embargoed k-fold & CPCV+PBO, Sortino/Calmar/Expectancy metrics, Deflated Sharpe Ratio, and drawdown/slippage circuit-breaker checks.",
+  "personal_use": true,
+  "license": "MIT",
+  "entry": "edgelab.py",
+  "testCmd": "python -m unittest discover -s tests -p \"test_*.py\" -v",
+  "commands": [
+    "purged-cv",
+    "cpcv",
+    "metrics",
+    "dsr",
+    "risk-sim"
+  ],
+  "pinnedSources": [
+    {
+      "repo": "purged-cross-validation",
+      "url": "https://github.com/eslazarev/purged-cross-validation.git",
+      "sha": "52b4f640245be8a527473c960104eb30d6121f62",
+      "license": "MIT",
+      "notes": "Purged K-fold, embargo, PSR and Deflated Sharpe Ratio formulas"
+    },
+    {
+      "repo": "kernc-backtesting.py",
+      "url": "https://github.com/kernc/backtesting.py.git",
+      "sha": "ca2e2611621e472542ba90f7243a1fa06a7d7108",
+      "license": "AGPL-3.0",
+      "notes": "Commission and slippage equity friction patterns (personal-use only)"
+    },
+    {
+      "repo": "machine-learning-for-trading",
+      "url": "https://github.com/stefan-jansen/machine-learning-for-trading.git",
+      "sha": "a6b773efc8fd20573393764d477b74537fb3b35d",
+      "license": "MIT",
+      "notes": "Financial ML cross-validation and performance evaluation conventions"
+    },
+    {
+      "repo": "TradingAgents",
+      "url": "local:Repos/TradingAgents",
+      "sha": "377adc220d6aacf38366ba64dbe34a67c7cc9210",
+      "license": "Apache-2.0",
+      "notes": "Risk circuit-breaker and drawdown governance patterns"
+    }
+  ]
+}
