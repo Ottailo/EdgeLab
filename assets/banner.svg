@@ -1,21 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="EdgeLab Studio Banner">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#07090f"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#22c55e"/>
-      <stop offset="100%" stop-color="#4ade80"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="260" rx="16" fill="url(#bg)"/>
-  <path d="M0 65 H1200 M0 130 H1200 M0 195 H1200 M300 0 V260 M600 0 V260 M900 0 V260" stroke="#1e293b" stroke-width="1" opacity="0.5"/>
-  <rect x="48" y="48" width="164" height="164" rx="20" fill="#0b1120" stroke="url(#acc)" stroke-width="2.5"/>
-  <path d="M70 170 L105 135 L135 150 L185 75" fill="none" stroke="url(#acc)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="248" y="54" width="148" height="28" rx="6" fill="#22c55e" fill-opacity="0.16" stroke="#22c55e" stroke-width="1"/>
-  <text x="322" y="73" text-anchor="middle" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.5">AUDIT STUDIO</text>
-  <text x="248" y="138" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="58" font-weight="800" letter-spacing="-1.5">EdgeLab</text>
-  <text x="248" y="182" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="500">Purged CV, CPCV+PBO, Deflated Sharpe &amp; risk simulation</text>
-  <text x="248" y="216" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">github.com/Ottailo/EdgeLab  |  v2.0.0  |  MIT</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="EdgeLab">
+  <title>EdgeLab</title>
+  <rect width="1200" height="300" fill="#0E1512"/>
+  <rect x="64" y="54" width="220" height="24" rx="4" fill="#182620" stroke="#2B4237"/>
+  <rect x="294" y="54" width="46" height="24" rx="4" fill="#16A34A" fill-opacity="0.28" stroke="#16A34A"/>
+  <rect x="350" y="54" width="220" height="24" rx="4" fill="#182620" stroke="#2B4237"/>
+  <rect x="580" y="54" width="46" height="24" rx="4" fill="#16A34A" fill-opacity="0.28" stroke="#16A34A"/>
+  <rect x="636" y="54" width="500" height="24" rx="4" fill="#182620" stroke="#2B4237"/>
+  <text x="64" y="106" fill="#86EFAC" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">purged-cv + embargo gap</text>
+  <line x1="64" y1="138" x2="1136" y2="138" stroke="#1D2B24" stroke-width="1"/>
+  <text x="64" y="216" fill="#F0FDF4" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="52" font-weight="600" letter-spacing="-1">EdgeLab</text>
+  <text x="1136" y="212" text-anchor="end" fill="#A7F3D0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="400">CPCV, Deflated Sharpe, OHLC audit, and 3-state risk sim.</text>
 </svg>
