@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="EdgeLab Quant Studio Banner" width="100%" />
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/version-2.0.0-22c55e?style=flat-square" alt="Version 2.0.0" />
   <img src="https://img.shields.io/badge/tier-audit--studio-4ade80?style=flat-square" alt="Audit Studio" />
   <img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" />
