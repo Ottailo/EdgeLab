@@ -172,6 +172,14 @@ class TestEdgeLab(unittest.TestCase):
             self.assertTrue(mc_win["passed"])
             self.assertLessEqual(mc_win["p_value"], 0.05)
 
+    def test_studio_installer_check_json(self) -> None:
+        install_py = Path(__file__).resolve().parents[1] / "setup" / "install.py"
+        proc = subprocess.run([sys.executable, str(install_py), "--check", "--json"], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["studio"], "EdgeLab")
+        self.assertIn("core", payload["profiles"])
+
 
 if __name__ == "__main__":
     unittest.main()

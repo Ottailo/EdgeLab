@@ -1,6 +1,8 @@
 {
   "name": "EdgeLab",
-  "version": "1.1.0",
+  "version": "2.0.0",
+  "studioTier": "audit",
+  "maxSourceFiles": 25,
   "description": "Quantitative validation CLI: purged/embargoed k-fold & CPCV+PBO, Sortino/Calmar/Expectancy metrics, Deflated Sharpe Ratio, and drawdown/slippage circuit-breaker checks.",
   "personal_use": true,
   "license": "MIT",
